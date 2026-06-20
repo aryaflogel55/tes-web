@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informasi Geografis Administrasi Desa - Polewali Mandar</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header (Tema Biru Tua & Putih) */
+        header {
+            background-color: #003366;
+            color: #ffffff;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: #d1e2f2;
+        }
+
+        /* Susun Atur Utama */
+        .main-container {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 60px);
+            position: relative;
+        }
+
+        /* Sidebar Kiri */
+        .sidebar {
+            width: 320px;
+            background-color: #ffffff;
+            border-right: 1px solid #e0e0e0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+            z-index: 999;
+        }
+
+        .sidebar h2 {
+            font-size: 1.1rem;
+            color: #003366;
+            border-bottom: 2px solid #0056b3;
+            padding-bottom: 8px;
+            margin-bottom: 5px;
+        }
+
+        /* Dropdown Pilihan Desa */
+        .select-desa {
+            width: 100%;
+            padding: 10px;
+            font-size: 1rem;
+            border: 2px solid #0056b3;
+            border-radius: 6px;
+            color: #003366;
+            font-weight: 600;
+            background-color: #ffffff;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .select-desa:focus {
+            background-color: #f0f4f8;
+        }
+
+        .info-box {
+            background-color: #f0f4f8;
+            border-left: 4px solid #0056b3;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        /* Elemen Legenda */
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 24px;
+            height: 14px;
+            border-radius: 2px;
+            border: 1px solid #003366;
+        }
+
+        .legend-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        /* Peta */
+        #map {
+            flex: 1;
+            height: 100%;
+            background-color: #e5e9f0;
+        }
+
+        /* Popup Style */
+        .leaflet-popup-content-wrapper {
+            border-radius: 8px;
+            padding: 5px;
+        }
+
+        .leaflet-popup-hd {
+            background-color: #003366;
+            color: white;
+            margin: -14px -14px 10px -14px;
+            padding: 10px 14px;
+            border-radius: 8px 8px 0 0;
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+
+        .popup-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .popup-table td {
+            padding: 4px 0;
+            border-bottom: 1px dashed #e0e0e0;
+        }
+
+        .popup-table td:first-child {
+            font-weight: bold;
+            color: #666;
+            width: 45%;
+        }
+
+        .map-footer-credit {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            z-index: 1000;
+            color: #003366;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>Peta Administrasi Multi-Desa</h1>
+            <p>Kabupaten Polewali Mandar, Provinsi Sulawesi Barat</p>
+        </div>
+        <div style="font-size: 0.85rem; text-align: right; border-left: 2px solid #0056b3; padding-left: 15px;">
+            <strong>Basis Data:</strong> SIG Polewali Mandar<br>
+            <strong>Tema Warna:</strong> Blue-White Minimalist
+        </div>
+    </header>
+
+    <div class="main-container">
+        
+        <div class="sidebar">
+            <div>
+                <h2>Pilih Wilayah Desa</h2>
+                <select id="dropdown-desa" class="select-desa">
+                    <option value="panyampa">Desa Panyampa (Campalagian)</option>
+                    <option value="tondonggading">Desa Tondonggading (Tutar)</option>
+                    <option value="kanang">Desa Kanang (Binuang)</option>
+                </select>
+            </div>
+
+            <div>
+                <h2>Informasi Desa</h2>
+                <div id="desa-info-text" class="info-box">
+                    Memuat data...
+                </div>
+            </div>
+
+            <div>
+                <h2>Legenda Peta</h2>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: rgba(0, 86, 179, 0.2); border-color: #0056b3;"></div>
+                    <span>Wilayah Dusun I</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: rgba(0, 150, 255, 0.2); border-color: #0096FF;"></div>
+                    <span>Wilayah Dusun II</span>
+                </div>
+                
+                <div style="margin-top: 10px; font-weight: 600; font-size: 0.9rem; color: #555; margin-bottom: 8px;">Fasilitas Publik:</div>
+                <div class="legend-item"><div class="legend-icon">🏢</div><span>Kantor Desa</span></div>
+                <div class="legend-item"><div class="legend-icon">🏫</div><span>Fasilitas Pendidikan</span></div>
+                <div class="legend-item"><div class="legend-icon">🏥</div><span>Puskesmas / Pustu</span></div>
+                <div class="legend-item"><div class="legend-icon">🕌</div><span>Tempat Ibadah</span></div>
+            </div>
+        </div>
+
+        <div id="map"></div>
+        <div class="map-footer-credit">Web GIS Polewali Mandar Terintegrasi</div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script>
+        // 1. Inisialisasi Peta Awal (Koordinat utama ditengahkan ke area Kabupaten Polewali Mandar)
+        const map = L.map('map').setView([-3.4000, 119.3300], 11);
+
+        // Base Map OpenStreetMap dengan desain bersih
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Grouping Layer agar mudah dihapus-tulis saat ganti wilayah
+        let currentLayers = L.layerGroup().addTo(map);
+
+        // 2. DATABASE SPASIAL DESA DI POLEWALI MANDAR
+        const databaseDesa = {
+            panyampa: {
+                nama: "Desa Panyampa",
+                kecamatan: "Kecamatan Campalagian",
+                center: [-3.4442, 119.2735],
+                deskripsi: "Desa Panyampa terletak di Kecamatan Campalagian. Wilayah ini memiliki potensi besar di bidang pertanian padi, perkebunan kelapa, serta budidaya tambak di dekat area pesisir.",
+                rw1_poly: [[-3.4350, 119.2650], [-3.4350, 119.2850], [-3.4450, 119.2850], [-3.4450, 119.2650]],
+                rw2_poly: [[-3.4450, 119.2650], [-3.4450, 119.2850], [-3.4550, 119.2850], [-3.4550, 119.2650]],
+                fasum: [
+                    { nama: "Kantor Desa Panyampa", tipe: "🏢", koor: [-3.4442, 119.2735], detail: "Pusat pelayanan administratif masyarakat." },
+                    { nama: "MIS Panyampa", tipe: "🏫", koor: [-3.4420, 119.2710], detail: "Fasilitas madrasah pendidikan dasar keagamaan lokal." },
+                    { nama: "Masjid Besar Campalagian", tipe: "🕌", koor: [-3.4470, 119.2760], detail: "Pusat kegiatan ibadah masyarakat sekitar." }
+                ]
+            },
+            tondonggading: {
+                nama: "Desa Tondonggading",
+                kecamatan: "Kecamatan Tubbi Taramanu (Tutar)",
+                center: [-3.2215, 119.1240], 
+                deskripsi: "Desa Tondonggading terletak di area perbukitan Kecamatan Tubbi Taramanu (Tutar). Sektor utama perekonomian masyarakatnya didominasi oleh hasil perkebunan komoditas andalan seperti cokelat (kakao), kopi, dan hasil hutan.",
+                rw1_poly: [[-3.2100, 119.1100], [-3.2100, 119.1400], [-3.2220, 119.1400], [-3.2220, 119.1100]],
+                rw2_poly: [[-3.2220, 119.1100], [-3.2220, 119.1400], [-3.2350, 119.1400], [-3.2350, 119.1100]],
+                fasum: [
+                    { nama: "Kantor Desa Tondonggading", tipe: "🏢", koor: [-3.2215, 119.1240], detail: "Pusat administrasi pemerintahan Desa Tondonggading." },
+                    { nama: "Pustu Tondonggading", tipe: "🏥", koor: [-3.2230, 119.1260], detail: "Pusat Kesehatan Pembantu penunjang layanan medis dasar warga." }
+                ]
+            },
+            kanang: {
+                nama: "Desa Kanang",
+                kecamatan: "Kecamatan Binuang",
+                center: [-3.4010, 119.3850], 
+                deskripsi: "Desa Kanang berada di Kecamatan Binuang yang subur. Wilayah ini terkenal dengan lanskap alamnya yang hijau, serta pengembangan komoditas buah-buahan lokal seperti langsat dan durian Binuang.",
+                rw1_poly: [[-3.3900, 119.3700], [-3.3900, 119.4000], [-3.4020, 119.4000], [-3.4020, 119.3700]],
+                rw2_poly: [[-3.4020, 119.3700], [-3.4020, 119.4000], [-3.4150, 119.4000], [-3.4150, 119.3700]],
+                fasum: [
+                    { nama: "Kantor Desa Kanang", tipe: "🏢", koor: [-3.4010, 119.3850], detail: "Kantor pelayanan administrasi desa Kanang." },
+                    { nama: "SDN Kanang", tipe: "🏫", koor: [-3.3980, 119.3820], detail: "Sekolah Dasar Negeri penunjang pendidikan wajib belajar." },
+                    { nama: "Puskesmas Binuang (Area Kanang)", tipe: "🏥", koor: [-3.4030, 119.3890], detail: "Fasilitas kesehatan utama tingkat kecamatan." }
+                ]
+            }
+        };
+
+        // 3. FUNGSI UNTUK MERENDER MAP BERDASARKAN DESA YANG DIPILIH
+        function renderPetaDesa(idDesa) {
+            // Bersihkan data peta sebelumnya
+            currentLayers.clearLayers();
+
+            const dataDesa = databaseDesa[idDesa];
+
+            // Update Informasi Teks Deskripsi di Sidebar
+            document.getElementById('desa-info-text').innerHTML = `
+                <strong>${dataDesa.nama}</strong><br>
+                <small style="color:#0056b3; font-weight:bold;">${dataDesa.kecamatan}</small><br><br>
+                ${dataDesa.deskripsi}
+            `;
+
+            // Efek transisi bergeser otomatis (flyTo) ke koordinat desa terpilih di Polman
+            map.flyTo(dataDesa.center, 14, { animate: true, duration: 1.5 });
+
+            // Gambar Batas Dusun I (Poligon Biru Tua)
+            const poly1 = L.polygon(dataDesa.rw1_poly, {
+                color: '#003366', fillColor: '#0056b3', fillOpacity: 0.15, weight: 2
+            });
+            poly1.bindPopup(`<div class="leaflet-popup-hd">Sempadan Dusun I</div><p style='font-size:0.85rem; padding: 5px;'>Kawasan Inti Pemukiman - ${dataDesa.nama}</p>`);
+            currentLayers.addLayer(poly1);
+
+            // Gambar Batas Dusun II (Poligon Biru Muda)
+            const poly2 = L.polygon(dataDesa.rw2_poly, {
+                color: '#0096FF', fillColor: '#0096FF', fillOpacity: 0.12, weight: 2
+            });
+            poly2.bindPopup(`<div class="leaflet-popup-hd">Sempadan Dusun II</div><p style='font-size:0.85rem; padding: 5px;'>Kawasan Lahan Pertanian/Perkebunan - ${dataDesa.nama}</p>`);
+            currentLayers.addLayer(poly2);
+
+            // Pasang Penanda Fasilitas Umum (Marker Emoji)
+            dataDesa.fasum.forEach(item => {
+                const customIcon = L.divIcon({
+                    html: `<div style="font-size: 22px; filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.3));">${item.tipe}</div>`,
+                    className: 'custom-marker-icon',
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+
+                const marker = L.marker(item.koor, { icon: customIcon });
+                marker.bindPopup(`
+                    <div class="leaflet-popup-hd">${item.tipe} ${item.nama}</div>
+                    <table class="popup-table">
+                        <tr><td>Deskripsi</td><td>${item.detail}</td></tr>
+                        <tr><td>Kecamatan</td><td>${dataDesa.kecamatan}</td></tr>
+                        <tr><td>Garis Lintang</td><td>${item.koor[0]}</td></tr>
+                        <tr><td>Garis Bujur</td><td>${item.koor[1]}</td></tr>
+                    </table>
+                `);
+                currentLayers.addLayer(marker);
+            });
+        }
+
+        // 4. EVENT LISTENERS (Mendeteksi perubahan Dropdown Menu)
+        document.getElementById('dropdown-desa').addEventListener('change', function(e) {
+            renderPetaDesa(e.target.value);
+        });
+
+        // Inisialisasi penampilan awal (Default: Desa Panyampa)
+        renderPetaDesa('panyampa');
+
+    </script>
+</body>
+</html>
